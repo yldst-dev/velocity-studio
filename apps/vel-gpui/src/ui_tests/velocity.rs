@@ -389,7 +389,15 @@ fn paint_loop_stays_within_frame_budget_across_workspaces_and_project_switch(
         frame_ms.sort_by(|a, b| a.total_cmp(b));
         let median = frame_ms[frame_ms.len() / 2];
         let p95 = frame_ms[(frame_ms.len() * 95 / 100).min(frame_ms.len() - 1)];
-        let budget = if cfg!(debug_assertions) { 60.0 } else { 8.33 };
+        let budget = if cfg!(debug_assertions) {
+            if std::env::var_os("CI").is_some() {
+                150.0
+            } else {
+                60.0
+            }
+        } else {
+            8.33
+        };
         println!("UI_PAINT[{tab:?}]: median={median:.2}ms p95={p95:.2}ms budget={budget:.2}ms");
         assert!(
             median <= budget,

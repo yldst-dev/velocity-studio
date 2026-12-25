@@ -93,6 +93,8 @@ jobs:
           "FFMPEG_DIR=$ffmpegOut" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "ORT_LIB_LOCATION=$ortLib" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "ORT_DYLIB_PATH=$ortDll" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RUSTFLAGS=-C link-arg=/STACK:8388608" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RUST_MIN_STACK=8388608" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $ffmpegBin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
           $ortLib | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
