@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
 use gpui_kit::Window;
-use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandle};
+#[cfg(target_os = "macos")]
+use raw_window_handle::HasDisplayHandle;
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use vel_gpu::{GpuContext, GpuError, SurfacePresenter};
 
 #[cfg(target_os = "macos")]
@@ -196,8 +198,7 @@ pub fn create_underlay_presenter(
         WS_CLIPSIBLINGS, WS_DISABLED, WS_VISIBLE,
     };
 
-    let raw_window = window
-        .window_handle()
+    let raw_window = HasWindowHandle::window_handle(window)
         .map_err(|err| GpuError::DeviceRequest(err.to_string()))?
         .as_raw();
     let RawWindowHandle::Win32(parent_handle) = raw_window else {

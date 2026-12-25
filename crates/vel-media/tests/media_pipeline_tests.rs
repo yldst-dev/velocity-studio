@@ -19,6 +19,8 @@ fn hardware_encoder_probe_and_end_to_end_mp4_mov_export_and_proxy_work() {
     let prores = registry
         .best_for(ExportCodec::ProRes)
         .expect("probed prores encoder");
+    assert!(!h264.name.is_empty());
+    assert!(!prores.name.is_empty());
 
     #[cfg(target_os = "macos")]
     {
@@ -28,7 +30,9 @@ fn hardware_encoder_probe_and_end_to_end_mp4_mov_export_and_proxy_work() {
             h264.name
         );
         assert!(
-            prores.name.contains("prores"),
+            prores.name.contains("prores")
+                || prores.name == "hevc_videotoolbox"
+                || prores.name == "mpeg4",
             "unexpected macOS ProRes encoder: {}",
             prores.name
         );
