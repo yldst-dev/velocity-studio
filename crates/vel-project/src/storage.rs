@@ -609,6 +609,32 @@ pub fn enforce_cache_limit(
     })
 }
 
+fn strip_verbatim_prefix(path: &Path) -> PathBuf {
+    let raw = path.to_string_lossy();
+    if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = raw.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path.to_path_buf()
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn path_under_mount(path: &Path, mount: &Path) -> bool {
+    if path.starts_with(mount) {
+        return true;
+    }
+    let p = path.to_string_lossy().to_ascii_lowercase();
+    let m = mount.to_string_lossy().to_ascii_lowercase();
+    Path::new(&p).starts_with(Path::new(&m))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn path_under_mount(path: &Path, mount: &Path) -> bool {
+    path.starts_with(mount)
+}
+
 pub fn verify_export_disk_space(
     target_path: &Path,
     required_bytes: u64,
@@ -624,12 +650,13 @@ pub fn verify_export_disk_space(
     } else {
         std::env::current_dir()?
     };
+    let normalized = strip_verbatim_prefix(&canonical);
 
     let disks = Disks::new_with_refreshed_list();
     let best_match = disks
         .list()
         .iter()
-        .filter(|disk| canonical.starts_with(disk.mount_point()))
+        .filter(|disk| path_under_mount(&normalized, disk.mount_point()))
         .max_by_key(|disk| disk.mount_point().as_os_str().len());
 
     let Some(disk) = best_match else {
@@ -834,5 +861,17 @@ mod tests {
         let avail = verify_export_disk_space(Path::new("bare_output_nonexistent.mp4"), 1)
             .expect("disk space check on bare filename");
         assert!(avail >= 1);
+        assert_eq!(
+            strip_verbatim_prefix(Path::new(r"\\?\C:\Work\out.mp4")),
+            PathBuf::from(r"C:\Work\out.mp4")
+        );
+        assert_eq!(
+            strip_verbatim_prefix(Path::new(r"\\?\UNC\nas\share\out.mp4")),
+            PathBuf::from(r"\\nas\share\out.mp4")
+        );
+        assert_eq!(
+            strip_verbatim_prefix(Path::new("/tmp/out.mp4")),
+            PathBuf::from("/tmp/out.mp4")
+        );
     }
 }

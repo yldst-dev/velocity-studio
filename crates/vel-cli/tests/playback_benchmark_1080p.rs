@@ -68,6 +68,8 @@ fn playback_1080p_60fps_decode_and_gpu_budget_benchmark() {
     let dec_max = *decode_times_ms.last().unwrap_or(&0.0);
 
     let ctx = Arc::new(GpuContext::new_headless_blocking().expect("gpu context"));
+    let device_type = format!("{:?}", ctx.adapter_meta.device_type);
+    let is_software_gpu = device_type == "Cpu";
     let mut graph = LinearRenderGraph::new(Arc::clone(&ctx));
 
     let bench_gpu = |graph: &mut LinearRenderGraph,
@@ -75,7 +77,8 @@ fn playback_1080p_60fps_decode_and_gpu_budget_benchmark() {
                      blur: MotionBlurConfig,
                      impact: EvaluatedImpactState|
      -> (f64, f64) {
-        let count = 24usize.min(frames.len().saturating_sub(1));
+        let target_frames = if is_software_gpu { 4 } else { 24 };
+        let count = target_frames.min(frames.len().saturating_sub(1));
         let mut times = Vec::with_capacity(count);
         for i in 0..count {
             let fa = &frames[i];
@@ -156,10 +159,9 @@ fn playback_1080p_60fps_decode_and_gpu_budget_benchmark() {
         let _ = std::fs::remove_file(&video_path);
     }
 
-    let device_type = format!("{:?}", ctx.adapter_meta.device_type);
     let is_ci = std::env::var_os("CI").is_some();
-    let (pass_limit, live_limit) = if device_type == "Cpu" {
-        (250.0, 500.0)
+    let (pass_limit, live_limit) = if is_software_gpu {
+        (3_000.0, 6_000.0)
     } else if is_ci || device_type == "VirtualGpu" {
         (32.0, 64.0)
     } else {

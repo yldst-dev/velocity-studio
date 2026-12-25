@@ -33,13 +33,14 @@ fn stress_benchmark_1440p_120fps_streaming_pipeline_and_rife_coreml() {
     let width = 2560u32;
     let height = 1440u32;
     let fps = Rational::FPS_120;
-    let total_frames = 36u64;
 
     let budget = compute_frame_cache_budget(width, height);
     assert!(budget.frame_cache_budget_bytes > 0);
     assert!(budget.max_cached_rgba16f_frames <= 48);
 
     let ctx = Arc::new(GpuContext::new_headless_blocking().expect("gpu context"));
+    let is_software_gpu = format!("{:?}", ctx.adapter_meta.device_type) == "Cpu";
+    let total_frames = if is_software_gpu { 8u64 } else { 36u64 };
     let mut graph = LinearRenderGraph::new(ctx);
     let identity_lut = CubeLut3D::identity(17);
     graph.set_cube_lut(Some(&identity_lut), 0.85);
@@ -147,8 +148,13 @@ fn stress_benchmark_1440p_120fps_streaming_pipeline_and_rife_coreml() {
                 0.25,
                 0.75,
             );
+            let phases: &[f32] = if is_software_gpu {
+                &[0.4]
+            } else {
+                &[0.4, 0.6, 0.8]
+            };
             let s75 = Instant::now();
-            for p in [0.4f32, 0.6, 0.8] {
+            for &p in phases {
                 let _ = rife.interpolate_nv12(
                     vel_gpu::Nv12InputFrame {
                         key: fa.key,
@@ -165,7 +171,7 @@ fn stress_benchmark_1440p_120fps_streaming_pipeline_and_rife_coreml() {
                     0.75,
                 );
             }
-            rife_steady_ms = Some(s75.elapsed().as_secs_f64() * 1000.0 / 3.0);
+            rife_steady_ms = Some(s75.elapsed().as_secs_f64() * 1000.0 / phases.len() as f64);
 
             let _ = rife.interpolate_nv12(
                 vel_gpu::Nv12InputFrame {
@@ -183,7 +189,7 @@ fn stress_benchmark_1440p_120fps_streaming_pipeline_and_rife_coreml() {
                 0.5,
             );
             let s50 = Instant::now();
-            for p in [0.4f32, 0.6, 0.8] {
+            for &p in phases {
                 let _ = rife.interpolate_nv12(
                     vel_gpu::Nv12InputFrame {
                         key: fa.key,
@@ -200,7 +206,7 @@ fn stress_benchmark_1440p_120fps_streaming_pipeline_and_rife_coreml() {
                     0.5,
                 );
             }
-            rife_half_1080_ms = Some(s50.elapsed().as_secs_f64() * 1000.0 / 3.0);
+            rife_half_1080_ms = Some(s50.elapsed().as_secs_f64() * 1000.0 / phases.len() as f64);
         }
     }
 

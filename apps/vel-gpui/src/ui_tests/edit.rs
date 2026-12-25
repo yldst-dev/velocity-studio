@@ -1575,7 +1575,7 @@ fn track_headers_multi_select_bulk_menu_and_double_click_height_reset(cx: &mut T
                 .locked
         );
     }
-    studio.press("cmd-z", cx);
+    studio.press("secondary-z", cx);
     let project = studio.engine.project();
     for id in [&t0, &t1, &t2] {
         assert!(
@@ -1660,7 +1660,7 @@ fn media_pool_view_sizes_inline_rename_and_youtube_bar(cx: &mut TestAppContext) 
     assert_eq!(renamed.assets[&studio.video].name, "Clutch_Ace.mp4");
     assert_eq!(studio.clip().name, "Clutch_Ace.mp4");
 
-    studio.press("cmd-z", cx);
+    studio.press("secondary-z", cx);
     assert_ne!(
         studio.engine.committed_project().assets[&studio.video].name,
         "Clutch_Ace.mp4"
