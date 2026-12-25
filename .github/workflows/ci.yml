@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -25,10 +29,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          components: rustfmt, clippy
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
+
+      - name: Cache Pure LGPL FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: .vendor/ffmpeg-lgpl
+          key: ffmpeg-lgpl-macos-${{ hashFiles('scripts/build-ffmpeg-lgpl-macos.sh') }}
 
       - name: Build Pure LGPL FFmpeg (macOS)
         if: runner.os == 'macOS'
@@ -38,15 +51,50 @@ jobs:
           echo "FFMPEG_DIR=$PWD/.vendor/ffmpeg-lgpl" >> "$GITHUB_ENV"
           echo "PKG_CONFIG_PATH=$PWD/.vendor/ffmpeg-lgpl/lib/pkgconfig" >> "$GITHUB_ENV"
 
-      - name: Install LGPL FFmpeg via vcpkg (Windows)
+      - name: Cache Pure LGPL FFmpeg and ONNX Runtime (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: |
+            .vendor/ffmpeg-win
+            .vendor/ort-win
+          key: deps-win-ffmpeg8.1-ort1.32.0
+
+      - name: Setup Pure LGPL FFmpeg and ONNX Runtime (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
-          if (-not $vcpkgRoot) { $vcpkgRoot = "C:\vcpkg" }
-          & "$vcpkgRoot\vcpkg.exe" install ffmpeg[core,avcodec,avformat,swscale,swresample]:x64-windows
-          echo "FFMPEG_DIR=$vcpkgRoot\installed\x64-windows" | Out-File -FilePath $env:GITHUB_ENV -Append
-          echo "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $ErrorActionPreference = "Stop"
+          $ffmpegOut = Join-Path $PWD ".vendor\ffmpeg-win"
+          if (-not (Test-Path (Join-Path $ffmpegOut "include\libavcodec\avcodec.h"))) {
+            New-Item -ItemType Directory -Force -Path $ffmpegOut | Out-Null
+            $zip = Join-Path $env:TEMP "ffmpeg-lgpl-win64.zip"
+            Invoke-WebRequest -Uri "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-lgpl-shared-8.1.zip" -OutFile $zip
+            $stage = Join-Path $env:TEMP "ffmpeg-stage"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            Expand-Archive -Path $zip -DestinationPath $stage -Force
+            $inner = Get-ChildItem -Directory $stage | Select-Object -First 1
+            Copy-Item -Recurse -Force (Join-Path $inner.FullName "*") $ffmpegOut
+          }
+          $ortOut = Join-Path $PWD ".vendor\ort-win"
+          if (-not (Test-Path (Join-Path $ortOut "lib\onnxruntime.dll"))) {
+            New-Item -ItemType Directory -Force -Path $ortOut | Out-Null
+            $zip = Join-Path $env:TEMP "ort-win64.zip"
+            Invoke-WebRequest -Uri "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip" -OutFile $zip
+            $stage = Join-Path $env:TEMP "ort-stage"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            Expand-Archive -Path $zip -DestinationPath $stage -Force
+            $inner = Get-ChildItem -Directory $stage | Select-Object -First 1
+            Copy-Item -Recurse -Force (Join-Path $inner.FullName "*") $ortOut
+          }
+          $ffmpegBin = Join-Path $ffmpegOut "bin"
+          $ortLib = Join-Path $ortOut "lib"
+          $ortDll = Join-Path $ortLib "onnxruntime.dll"
+          "FFMPEG_DIR=$ffmpegOut" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ORT_LIB_LOCATION=$ortLib" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ORT_DYLIB_PATH=$ortDll" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $ffmpegBin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          $ortLib | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Ensure bundled RIFE v4.25 Lite ONNX model
         shell: bash
@@ -67,17 +115,17 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test Rust workspace
-        run: cargo test --workspace
+        run: cargo test --workspace -- --test-threads=2
 
       - name: Build & LGPL Audit Standalone Bundle (macOS)
         if: runner.os == 'macOS'
         run: |
-          cargo build --release
+          cargo build --release -p vel-gpui
           python3 scripts/bundle-gpui-macos.py --strict-lgpl
 
       - name: Build & LGPL Audit Standalone Bundle (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cargo build --release
+          cargo build --release -p vel-gpui
           python3 scripts/bundle-windows-standalone.py target/release/vel-gpui.exe --strict-lgpl
