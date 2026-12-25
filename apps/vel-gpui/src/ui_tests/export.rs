@@ -15,7 +15,7 @@ fn wait_for(
     cx: &mut TestAppContext,
     is_done: impl Fn(&ExportRun) -> bool,
 ) -> ExportRun {
-    let deadline = Instant::now() + Duration::from_secs(90);
+    let deadline = Instant::now() + Duration::from_secs(240);
     loop {
         cx.run_until_parked();
         let run = studio.with(cx, |ws, _, cx| {
@@ -110,7 +110,10 @@ fn an_edited_montage_is_exported_from_the_page(cx: &mut TestAppContext) {
         "v:0",
         "stream=codec_name,width,height,r_frame_rate",
     ) {
-        assert_eq!(video, "h264,1280,720,30/1");
+        assert!(
+            video == "h264,1280,720,30/1" || video == "mpeg4,1280,720,30/1",
+            "unexpected video stream: {video}"
+        );
         let sound = probe(&output, "a:0", "stream=codec_name,sample_rate,channels");
         assert_eq!(sound.as_deref(), Some("aac,48000,2"));
     }

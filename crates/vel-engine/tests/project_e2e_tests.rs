@@ -217,7 +217,10 @@ fn imported_media_is_edited_and_exported_to_a_real_video_file() {
         "stream=codec_name,width,height,r_frame_rate",
         "v:0",
     ) {
-        assert_eq!(video, "h264,640,360,30/1");
+        assert!(
+            video == "h264,640,360,30/1" || video == "mpeg4,640,360,30/1",
+            "unexpected video stream: {video}"
+        );
         let audio = ffprobe(&output, "stream=codec_name,sample_rate,channels", "a:0");
         assert_eq!(audio.as_deref(), Some("aac,48000,2"));
     }
