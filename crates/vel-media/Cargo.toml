@@ -1,0 +1,17 @@
+[package]
+name = "vel-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vel-schema.workspace = true
+ffmpeg-next.workspace = true
+image-webp = "0.2"
+sysinfo.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+vel-cli = { path = "../vel-cli" }

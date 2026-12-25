@@ -1,0 +1,17 @@
+/target
+**/target
+.DS_Store
+*.vproj
+*.wf
+*.tmp
+*.log
+*.dmg
+.vendor
+**/.vendor
+test-media/
+docs/ui-refs/
+OVERNIGHT_PROGRESS.md
+IMPROVEMENT_LOG.md
+PROJECT_CONTEXT.md
+TASKS.md
+UI_AUDIT_AND_PLAN.md

@@ -1,0 +1,18 @@
+[package]
+name = "vel-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vel-schema.workspace = true
+symphonia.workspace = true
+rustfft.workspace = true
+cpal.workspace = true
+rubato.workspace = true
+rtrb.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

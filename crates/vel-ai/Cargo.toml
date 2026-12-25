@@ -1,0 +1,20 @@
+[package]
+name = "vel-ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vel-schema.workspace = true
+vel-media.workspace = true
+vel-audio.workspace = true
+vel-gpu.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

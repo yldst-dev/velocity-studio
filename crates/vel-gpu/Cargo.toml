@@ -1,0 +1,30 @@
+[package]
+name = "vel-gpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vel-schema.workspace = true
+wgpu.workspace = true
+bytemuck.workspace = true
+sha2.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+wgpu = { version = "31", default-features = false, features = ["metal"] }
+ort = { version = "=2.0.0-rc.15", features = ["coreml"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+wgpu = { version = "31", default-features = false, features = ["dx12", "vulkan"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "tracing", "api-31", "load-dynamic", "directml", "cuda", "tensorrt"] }
+
+[target.'cfg(not(any(target_os = "macos", target_os = "windows")))'.dependencies]
+wgpu = { version = "31", default-features = false, features = ["vulkan"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "tracing", "api-31", "load-dynamic"] }

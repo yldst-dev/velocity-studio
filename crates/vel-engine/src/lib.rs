@@ -1,0 +1,21 @@
+pub mod compositor;
+pub mod demo;
+pub mod dirs;
+pub mod edit_ops;
+pub mod editing;
+pub mod engine_loop;
+pub mod events;
+pub mod exporter;
+pub mod handle;
+pub mod preferences;
+pub mod recovery;
+pub mod rife_worker;
+pub mod state;
+pub mod thumbnails;
+pub mod velocity_ops;
+pub mod youtube;
+
+pub use dirs::EngineDirs;
+pub use events::{EngineEvent, EngineEventBus};
+pub use handle::EngineHandle;
+pub use state::{AudioSources, DocumentSession, EngineState, VideoSource, VideoSources};

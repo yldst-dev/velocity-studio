@@ -1,0 +1,33 @@
+[package]
+name = "vel-gpui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "vel-gpui"
+path = "src/main.rs"
+
+[dependencies]
+gpui-kit = { version = "1.1.0", default-features = false, features = ["gpui-fast", "component", "assets"] }
+vel-schema.workspace = true
+vel-engine.workspace = true
+vel-audio.workspace = true
+vel-gpu.workspace = true
+vel-media.workspace = true
+wgpu.workspace = true
+raw-window-handle = "0.6"
+
+[dev-dependencies]
+gpui-kit = { version = "1.1.0", default-features = false, features = ["test-support"] }
+tempfile.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSObjCRuntime"] }
+objc2-app-kit = { version = "0.3", features = ["NSColor", "NSResponder", "NSView", "NSWindow"] }
+objc2-quartz-core = { version = "0.3", features = ["CALayer"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }

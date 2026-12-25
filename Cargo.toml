@@ -1,0 +1,60 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/vel-schema",
+    "crates/vel-project",
+    "crates/vel-media",
+    "crates/vel-audio",
+    "crates/vel-gpu",
+    "crates/vel-ai",
+    "crates/vel-engine",
+    "crates/vel-cli",
+    "apps/vel-gpui",
+]
+default-members = ["apps/vel-gpui"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.100"
+
+[workspace.dependencies]
+vel-schema = { path = "crates/vel-schema" }
+vel-project = { path = "crates/vel-project" }
+vel-media = { path = "crates/vel-media" }
+vel-audio = { path = "crates/vel-audio" }
+vel-gpu = { path = "crates/vel-gpu" }
+vel-ai = { path = "crates/vel-ai" }
+vel-engine = { path = "crates/vel-engine" }
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "fs", "time"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+rusqlite = { version = "0.44", features = ["bundled"] }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+crc32fast = "1.5"
+sysinfo = "0.38"
+
+ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-scaling", "software-resampling"] }
+
+symphonia = { version = "0.6", default-features = false, features = ["aac", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav", "opt-simd"] }
+rustfft = "6.4"
+cpal = "0.18"
+rubato = "5.1"
+rtrb = "0.4"
+
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
+bytemuck = { version = "1.21", features = ["derive"] }
+sha2 = "0.10"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+tempfile = "3.19"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
